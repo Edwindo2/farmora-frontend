@@ -37,12 +37,13 @@ export function ModeToggle({ mode, setMode }) {
 }
 
 // Price line for a pack size. Prices are hidden, except for approved distributors and wholesale
-// accounts, who see their own price (the API only marks a size with `tier` for them).
+// accounts, who see their own price, and other signed-in customers, who see the standard price
+// (the API only marks a size with `tier` for signed-in customers who may see prices).
 export function TierPrice({ size, className = '' }) {
   const { mode, price } = useCart()
   const v = size?.tier ? priceOf(size, mode) : null
   if (v == null) return <p className={className}>Bulk price on request</p>
-  return <p className={className}>Your {size.tier} price: <b className="whitespace-nowrap">{price(v)}</b></p>
+  return <p className={className}>{size.tier === 'standard' ? 'Price' : `Your ${size.tier} price`}: <b className="whitespace-nowrap">{price(v)}</b></p>
 }
 
 // "Wholesale price" label with the normal price struck through, for approved wholesale accounts.

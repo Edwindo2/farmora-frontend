@@ -37,9 +37,21 @@ export function CartProvider({ children }) {
   const first = useRef(true)
 
   // approved distributors and wholesale accounts see their own prices; products are re-fetched when this changes
-  const tier = me?.wholesaleStatus === 'approved' && ['wholesale', 'distributor'].includes(me?.accountType) ? me.accountType : null
-  const wholesale = Boolean(tier)
+  // other signed-in customers (international, individual) see the standard price; guests see none
+  const bulk = ['wholesale', 'distributor'].includes(me?.accountType)
+  const tier = !me ? null : bulk ? (me.wholesaleStatus === 'approved' ? me.accountType : null) : 'standard'
+  const wholesale = Boolean(tier && tier !== 'standard')
   const priceKey = me === undefined ? null : tier || 'retail'
+  // bumped to re-fetch prices, so changes made by the admin show up without a page reload
+  const [refresh, setRefresh] = useState(0)
+  useEffect(() => {
+    if (!me) return
+    const again = () => { if (document.visibilityState === 'visible') setRefresh(n => n + 1) }
+    const timer = setInterval(again, 60000)
+    window.addEventListener('focus', again)
+    document.addEventListener('visibilitychange', again)
+    return () => { clearInterval(timer); window.removeEventListener('focus', again); document.removeEventListener('visibilitychange', again) }
+  }, [me])
 
 
   useEffect(() => {
@@ -68,13 +80,13 @@ export function CartProvider({ children }) {
           } catch { /* storage blocked */ }
           setCart(lines)
         } else {
-          // prices changed (signed in/out as wholesale): keep the same items, with fresh prices
+          // prices changed (signed in/out, or updated by the admin): keep the same items, with fresh prices
           setCart(c => build(c.map(l => ({ productId: l.product.id, sizeId: l.size.id, qty: l.qty }))))
         }
       })
-      .catch(() => setLoadError(true))
+      .catch(() => { if (first.current) setLoadError(true) })
       .finally(() => setReady(true))
-  }, [priceKey, saved])
+  }, [priceKey, saved, refresh])
 
   useEffect(() => {
     if (!ready) return
