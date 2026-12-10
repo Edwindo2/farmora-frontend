@@ -99,6 +99,7 @@ export function FeatureStrip() {
 // The API sends the right photo for each pack size (size.image); the rest is a fallback for older data.
 export function packImage(product, size) {
   if (size?.image) return size.image
+  if (/drum/i.test(size.label) && ['red-palm-oil', 'crude-palm-oil'].includes(product.id)) return '/home/pack-drum.jpg'
   // the bottle/jerrycan photos show red palm oil; other oils use their own photo from the admin
   if (product.id !== 'red-palm-oil' && product.image) return product.image
   const m = String(size.label).match(/([\d.]+)\s*(l|litre|liter)/i)
@@ -115,7 +116,7 @@ function PackCard({ product, size, index }) {
     <article className="reveal lift group relative flex flex-col items-center rounded-2xl border border-ink/10 bg-paper p-4 text-center shadow-sm hover:shadow-lg" style={{ '--d': `${index * 0.08}s` }}>
       <WishButton productId={product.id} sizeId={size.id} className="absolute right-2.5 top-2.5 z-10 h-9 w-9 rounded-full bg-paper/90 text-ink shadow-sm hover:text-ruby" />
       <Link to={`/product/${product.id}`} className="grid aspect-square w-full place-items-center overflow-hidden rounded-xl bg-white" aria-label={`View ${product.name}, ${size.label}`}>
-        <img src={packImage(product, size)} alt={`Farmora ${product.name}, ${size.label}`} loading="lazy" className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-105" />
+        <img src={packImage(product, size)} alt={`Farmora ${product.name}, ${size.label}`} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
       </Link>
       <h3 className="mt-3 font-display text-[17px] font-bold text-ink">{size.label.replace(/\blitres?\b/i, m => m[0].toUpperCase() + m.slice(1))}</h3>
       <p className="text-[12.5px] text-muted">{product.name}</p>
