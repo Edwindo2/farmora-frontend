@@ -670,10 +670,10 @@ function Profile({ me, reload }) {
 
 /* ---------------- place an order ---------------- */
 
-const MIN_QTY = 5 // minimum order: 5 packs, gallons or drums of each pack size
+const MIN_QTY = 10 // minimum order: 10 packs, gallons or drums of each pack size
 const SHIP_OPTIONS = [['fob', 'Sea freight – FOB Nigerian port'], ['cif', 'Sea freight – CIF to my port'], ['air', 'Air freight'], ['advise', 'Not sure – please advise']]
 
-// Order form in the dashboard: products from the admin, quantities (minimum 5 each), delivery details.
+// Order form in the dashboard: products from the admin, quantities (minimum 10 each), delivery details.
 // We then confirm the final price and delivery cost, and the customer pays online from the order page.
 function PlaceOrder({ me }) {
   const nav = useNavigate()

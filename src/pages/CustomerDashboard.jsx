@@ -321,7 +321,7 @@ export function CustomerOverview({ me, orders, go, banners }) {
           <div className="relative flex h-full flex-col">
             <span className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[12px] backdrop-blur"><span className="grid h-5 w-5 place-items-center rounded-full bg-sun text-[#123d1a]"><ShoppingCart className="h-3 w-3" /></span>{me.accountType === 'distributor' ? 'Distributor supply' : 'Bulk supply'}</span>
             <div className="mt-5 flex items-end gap-4">
-              <p className="font-display text-[46px] font-bold leading-none">5+</p>
+              <p className="font-display text-[46px] font-bold leading-none">10+</p>
               <p className="border-l border-white/25 pl-4 text-[14px] leading-snug text-white/80">Minimum per<br />pack size</p>
             </div>
             <p className="mt-4 max-w-[22em] text-[14px] text-white/80">Order packs, gallons or drums. We confirm price and delivery, then you pay online.</p>
