@@ -17,7 +17,7 @@ const DISTRIBUTOR = '/register?type=distributor' // sign-up with the Distributor
 export function HomeHero() {
   return (
     <section id="home" className="relative overflow-hidden bg-mist">
-      <img src="/home/hero.jpg" alt="Farmora palm oil bottles and jerrycans with fresh palm fruit in a palm plantation" className="absolute inset-0 h-full w-full object-cover object-[68%_bottom] md:object-[70%_center]" fetchPriority="high" />
+      <img src="/home/hero-farmora.jpg" alt="Farmora palm oil bottles and jerrycans with the Farmora logo, fresh palm fruit and a palm plantation" className="absolute inset-0 h-full w-full object-cover object-[68%_bottom] md:object-[70%_center]" fetchPriority="high" />
       {/* soft light haze behind the text */}
       {/* phones: text on top, bottles below. larger screens: text on the left */}
       <div className="absolute inset-0 bg-gradient-to-b from-paper from-35% via-paper/80 via-55% to-transparent to-75% md:bg-gradient-to-r md:from-paper md:from-0% md:via-paper/70 md:via-40% md:to-transparent md:to-70%" />
@@ -184,7 +184,7 @@ export function BuyerBanners() {
     <section id="buyers" className="px-5 pb-16 lg:px-8">
       <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-2">
         <article className="reveal relative min-h-[300px] overflow-hidden rounded-2xl bg-[#145a24] text-white shadow-lg" data-reveal="left">
-          <img src="/home/local-buyer.jpg" alt="Smiling customer holding a bottle of Farmora palm oil in a shop" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-right" />
+          <img src="/home/local-buyer-farmora.jpg" alt="Farmora palm oil bottles and branded cartons" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-right" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#145a24] from-35% via-[#145a24]/75 via-55% to-transparent to-80%" />
           <div className="relative max-w-[310px] p-7 md:p-8">
             <h2 className="font-display text-[28px] font-bold leading-tight">For Local Buyers</h2>
