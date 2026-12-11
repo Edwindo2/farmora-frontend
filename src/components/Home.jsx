@@ -184,7 +184,7 @@ export function BuyerBanners() {
     <section id="buyers" className="px-5 pb-16 lg:px-8">
       <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-2">
         <article className="reveal relative min-h-[300px] overflow-hidden rounded-2xl bg-[#145a24] text-white shadow-lg" data-reveal="left">
-          <img src="/home/local-buyer-farmora.jpg" alt="Farmora palm oil bottles and branded cartons" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-right" />
+          <img src="/home/local-buyer-farmora-logo.jpg" alt="Farmora palm oil bottles and cartons printed with the Farmora logo" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-right" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#145a24] from-35% via-[#145a24]/75 via-55% to-transparent to-80%" />
           <div className="relative max-w-[310px] p-7 md:p-8">
             <h2 className="font-display text-[28px] font-bold leading-tight">For Local Buyers</h2>
