@@ -18,6 +18,7 @@ import { useCart } from '../cart'
 import { useWishlist, WishButton } from '../wishlist'
 import { packImage } from '../components/Home'
 import { quoteHref, orderHref, priceOf, currencyOf } from '../lib'
+import { trackPurchase } from '../pixel'
 
 // Customer accounts: register / sign in, then a dashboard with orders, live tracking and tracking history.
 
@@ -808,7 +809,7 @@ function PayBox({ order, onPaid }) {
     if (params.get('status') === 'cancelled' || !id) { setState({ busy: false, msg: 'Payment was cancelled. You can try again when ready.' }); return }
     setState({ busy: true, msg: 'Confirming your payment…' })
     accountApi(`/orders/${order.reference}/verify-payment`, { method: 'POST', body: { transactionId: id } })
-      .then(r => { setState({ busy: false, msg: r.paid ? 'Payment received. Thank you!' : r.message || 'We could not confirm the payment yet.' }); if (r.paid) onPaid() })
+      .then(r => { setState({ busy: false, msg: r.paid ? 'Payment received. Thank you!' : r.message || 'We could not confirm the payment yet.' }); if (r.paid) { trackPurchase(order); onPaid() } })
       .catch(err => setState({ busy: false, msg: err.message }))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 

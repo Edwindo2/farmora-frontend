@@ -16,6 +16,7 @@ import Invoice from './pages/Invoice.jsx'
 import { initTranslation } from './translate.jsx'
 import WhatsAppButton from './components/WhatsAppButton.jsx'
 import { installPlatform } from './platform.js'
+import { PixelPageViews } from './pixel.js'
 
 installPlatform() // app mode only: API calls go to the remote server with a token
 
@@ -39,6 +40,7 @@ import Payments from './admin/Payments.jsx'
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
+      <PixelPageViews />
       <SiteProvider>
       <AuthProvider>
       <WishlistProvider>
