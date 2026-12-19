@@ -37,11 +37,12 @@ export function ModeToggle({ mode, setMode }) {
   )
 }
 
-// Shown on the public pages (home, products, product page) in place of a price, for everyone.
-// Prices only appear inside the customer dashboard (see TierPrice).
-export function PriceHint({ className = '' }) {
+// Shown on the public pages (home, products, product page) in place of a price, for visitors who are not signed in.
+// Signed-in customers see nothing here; prices only appear inside the customer dashboard (see TierPrice).
+export function PriceHint({ className = '', label = null }) {
   const { me } = useAuth()
-  return <p className={className}>{me ? 'See price in your dashboard' : 'Log in to see price'}</p>
+  if (me !== null) return null // signed in, or still checking
+  return <>{label}<p className={className}>Log in to see price</p></>
 }
 
 // Price line for a pack size, for dashboard pages only. Prices are hidden, except for approved distributors and wholesale
@@ -105,8 +106,10 @@ function ProductCard({ product, mode, index = 0 }) {
 
         <div className="mt-auto flex items-end justify-between gap-4 pt-8">
           <div>
-            <p className="text-[11px] tracking-[0.2em] uppercase text-faint">Price</p>
-            <PriceHint className="mt-1 text-[14px] font-semibold text-grass" />
+            <PriceHint
+              label={<p className="text-[11px] tracking-[0.2em] uppercase text-faint">Price</p>}
+              className="mt-1 text-[14px] font-semibold text-grass"
+            />
           </div>
           <Link
             to={size ? orderHref([{ product: product.id, size: size.id }]) : quoteHref({ type: mode === 'international' ? 'export' : 'wholesale', product: product.name })}

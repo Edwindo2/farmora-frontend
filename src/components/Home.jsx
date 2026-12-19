@@ -119,8 +119,8 @@ function PackCard({ product, size, index }) {
         <img src={packImage(product, size)} alt={`Farmora ${product.name}, ${size.label}`} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
       </Link>
       <h3 className="mt-3 font-display text-[17px] font-bold text-ink">{size.label.replace(/\blitres?\b/i, m => m[0].toUpperCase() + m.slice(1))}</h3>
-      <p className="text-[12.5px] text-muted">{product.name}</p>
-      <PriceHint className="mb-3 mt-1 text-[12.5px] font-medium text-grass" />
+      <p className="mb-3 text-[12.5px] text-muted">{product.name}</p>
+      <PriceHint className="-mt-2 mb-3 text-[12.5px] font-medium text-grass" />
       <Link
         to={orderHref([{ product: product.id, size: size.id }])}
         className="btn-micro mt-auto inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-grass px-4 py-2.5 text-[13px] font-semibold text-white hover:bg-grass-deep sm:px-5"
