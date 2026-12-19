@@ -219,7 +219,7 @@ export function CustomerOverview({ me, orders, go, banners }) {
 
   const byProduct = useMemo(() => {
     const m = {}
-    live.forEach(o => o.items.forEach(i => { m[i.name] = (m[i.name] || 0) + i.qty }))
+    live.forEach(o => o.items.filter(i => !i.container).forEach(i => { m[i.name] = (m[i.name] || 0) + i.qty }))
     return Object.entries(m).map(([name, u]) => ({ name, units: u })).sort((a, b) => b.units - a.units)
   }, [live])
 

@@ -221,6 +221,52 @@ function CurrencyRates() {
   )
 }
 
+// Prices of empty jerrycans and drums, for customers who don't bring their own.
+const CONTAINER_ROWS = [['jerrycan', 'Jerrycan (25 litres)'], ['drum', 'Drum (200 litres)']]
+function ContainerPrices() {
+  const [data, setData] = useState(null)
+  const [f, setF] = useState({})
+  const [msg, setMsg] = useState(null) // { ok, text }
+  const [busy, setBusy] = useState(false)
+  const load = d => { setData(d); setF(Object.fromEntries(CONTAINER_ROWS.map(([k]) => [k, { ngn: d.prices[k].ngn ?? '', usd: d.prices[k].usd ?? '' }]))) }
+  useEffect(() => { api('/containers').then(load).catch(e => setMsg({ text: e.message })) }, [])
+  async function save(e) {
+    e.preventDefault(); setMsg(null); setBusy(true)
+    try { load(await api('/containers', { method: 'PUT', body: f })); setMsg({ ok: true, text: 'Saved' }); setTimeout(() => setMsg(null), 2000) }
+    catch (err) { setMsg({ text: err.message }) }
+    finally { setBusy(false) }
+  }
+  if (!data) return msg ? <p className="text-[13px] text-red-500">{msg.text}</p> : null
+  return (
+    <form onSubmit={save} className="rounded-2xl border border-ink/10 bg-paper p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-[16px] font-semibold">Jerrycan & drum prices</h2>
+          <p className="max-w-[46em] text-[12.5px] text-muted">When ordering 25 litres or drums, customers say if they bring their own containers. If not, this price is added for each one. Example: ₦500 × 3 jerrycans = ₦1,500. Leave empty to quote it yourself on each order.</p>
+        </div>
+        <div className="flex items-center gap-3">
+          {msg && <span role="status" className={`text-[12.5px] ${msg.ok ? 'text-lime' : 'text-red-500'}`}>{msg.text}</span>}
+          <button className={lime} disabled={busy}>{busy ? 'Saving…' : 'Save prices'}</button>
+        </div>
+      </div>
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        {CONTAINER_ROWS.map(([k, label]) => (
+          <fieldset key={k} className="rounded-xl border border-ink/10 p-4">
+            <legend className="px-1 text-[13.5px] font-semibold">{label}</legend>
+            <div className="grid grid-cols-2 gap-3">
+              {[['ngn', 'Price each, ₦'], ['usd', 'Price each, $']].map(([cur, l]) => (
+                <label key={cur} className="block"><span className="mb-1 block text-[11.5px] text-muted">{l}</span>
+                  <input className={input} inputMode="decimal" placeholder="Not set" value={f[k][cur]} onChange={e => setF({ ...f, [k]: { ...f[k], [cur]: e.target.value } })} aria-label={`${label}, ${l}`} /></label>
+              ))}
+            </div>
+            <p className="mt-2 text-[11.5px] text-faint">{data.packs[k].length ? `Asked for: ${data.packs[k].join(' · ')}` : 'No pack size on sale uses this yet.'}</p>
+          </fieldset>
+        ))}
+      </div>
+    </form>
+  )
+}
+
 export default function Products() {
   const [list, setList] = useState(null)
   const [editing, setEditing] = useState(null) // null | 'new' | product
@@ -244,6 +290,7 @@ export default function Products() {
         <button className={lime} onClick={() => setEditing('new')}><Plus className="h-4 w-4" /> Add oil</button>
       </div>
 
+      <ContainerPrices />
       <CurrencyRates />
       {list === null && <p className="text-faint">Loading…</p>}
       {list?.length === 0 && (

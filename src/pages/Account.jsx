@@ -13,7 +13,7 @@ import { AddressCard, AddressForm, EMPTY_ADDRESS, NG_STATES } from '../component
 import { TierPrice } from '../components/Shop'
 import { CustomerOverview, useNotifications, useUnread } from './CustomerDashboard'
 import DashboardShell, { DateChip } from './DashboardShell'
-import { Avatar, KycBadge, PhotoCard, KycPanel, Messages, useNotices, CurrentLocation, EventLocation } from './CustomerExtras'
+import { api as uploadApi, FilePick, Avatar, KycBadge, PhotoCard, KycPanel, Messages, useNotices, CurrentLocation, EventLocation } from './CustomerExtras'
 import { useCart } from '../cart'
 import { useWishlist, WishButton } from '../wishlist'
 import { packImage } from '../components/Home'
@@ -674,6 +674,55 @@ function Profile({ me, reload }) {
 const MIN_QTY = 10 // minimum order: 10 packs, gallons or drums of each pack size
 const SHIP_OPTIONS = [['fob', 'Sea freight – FOB Nigerian port'], ['cif', 'Sea freight – CIF to my port'], ['air', 'Air freight'], ['advise', 'Not sure – please advise']]
 
+const CONTAINER_TEXT = { jerrycan: ['jerrycan', '25 litre'], drum: ['drum', '200 litre'] }
+
+// Asks whether the customer brings their own jerrycans / drums or wants us to add empty ones.
+// value: { choice: null | 'own' | 'add', count }, need: how many this order uses, unit: price each (null = not set).
+function ContainerChoice({ type, need, value, onChange, unit }) {
+  const { price } = useCart()
+  const [name, size] = CONTAINER_TEXT[type]
+  const buy = containersToBuy(value, need)
+  const own = need - buy
+  const option = on => `flex-1 rounded-xl border-2 p-4 text-left transition ${on ? 'border-grass bg-grass/10' : 'border-ink/15 hover:border-ink/40'}`
+  const step = n => onChange({ choice: 'add', count: Math.min(need, Math.max(1, n)) })
+  return (
+    <fieldset className="space-y-3">
+      <legend className="text-[14.5px] font-semibold text-ink">Do you have your own {size} {name}s? <span className="font-normal text-muted">This order needs {need}.</span></legend>
+      <div className="flex flex-col gap-3 sm:flex-row" role="radiogroup" aria-label={`Your own ${name}s`}>
+        <button type="button" role="radio" aria-checked={value?.choice === 'own'} onClick={() => onChange({ choice: 'own' })} className={option(value?.choice === 'own')}>
+          <span className="block text-[14px] font-semibold text-ink">Yes, I have my own</span>
+          <span className="block text-[12.5px] text-muted">I'll bring all {need} {name}s. No extra charge.</span>
+        </button>
+        <button type="button" role="radio" aria-checked={value?.choice === 'add'} onClick={() => onChange({ choice: 'add', count: value?.count ?? null })} className={option(value?.choice === 'add')}>
+          <span className="block text-[14px] font-semibold text-ink">No, add {name}s for me</span>
+          <span className="block text-[12.5px] text-muted">{unit == null ? 'Our team will confirm the price.' : `${price(unit, { plain: true })} each`}</span>
+        </button>
+      </div>
+      {value?.choice === 'add' && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-mist p-4">
+          <div className="flex items-center gap-3 text-[13.5px] text-ink">
+            How many should we add?
+            <span className="flex items-center rounded-full border border-ink/15 bg-paper">
+              <button type="button" onClick={() => step(buy - 1)} disabled={buy <= 1} className="grid h-10 w-10 place-items-center text-[18px] text-muted hover:text-ink disabled:opacity-30" aria-label={`Fewer ${name}s`}>−</button>
+              <input inputMode="numeric" value={value.count === '' ? '' : buy} onChange={e => { const v = e.target.value.replace(/\D/g, ''); if (v) step(Number(v)); else onChange({ choice: 'add', count: '' }) }}
+                aria-label={`Number of ${name}s to add`} className="w-14 bg-transparent text-center text-[15px] font-semibold text-ink outline-none" />
+              <button type="button" onClick={() => step(buy + 1)} disabled={buy >= need} className="grid h-10 w-10 place-items-center text-[18px] text-muted hover:text-ink disabled:opacity-30" aria-label={`More ${name}s`}>+</button>
+            </span>
+          </div>
+          <p className="text-[14px] text-ink" aria-live="polite">{unit == null ? 'Price to be confirmed' : <>{buy} × {price(unit, { plain: true })} = <b>{price(unit * buy, { plain: true })}</b></>}</p>
+          {own > 0 && buy > 0 && <p className="w-full text-[12.5px] text-muted">You'll bring the other {own} {name}{own === 1 ? '' : 's'} yourself.</p>}
+        </div>
+      )}
+    </fieldset>
+  )
+}
+
+// How many containers to buy from us. "Add" starts with all of them; never more than the order needs.
+function containersToBuy(value, need) {
+  if (value?.choice !== 'add') return 0
+  return value.count === '' ? 0 : Math.min(need, value.count ?? need)
+}
+
 // Order form in the dashboard: products from the admin, quantities (minimum 10 each), delivery details.
 // We then confirm the final price and delivery cost, and the customer pays online from the order page.
 function PlaceOrder({ me }) {
@@ -691,20 +740,34 @@ function PlaceOrder({ me }) {
     country: international ? last.country || me.country || '' : 'Nigeria', port: last.port || '', shipping: 'advise',
   })
   const [notes, setNotes] = useState('')
+  const [boxes, setBoxes] = useState({}) // answers about jerrycans and drums, by type
+  const [boxPrices, setBoxPrices] = useState({})
+  useEffect(() => { accountApi('/containers').then(setBoxPrices).catch(() => {}) }, [])
   const [errors, setErrors] = useState([])
   const [busy, setBusy] = useState(false)
   const setF = k => e => setD({ ...d, [k]: e.target.value })
 
   const lines = products.flatMap(p => p.sizes.filter(s => s.inStock).map(s => ({ p, s, key: `${p.id}:${s.id}`, n: Number(qty[`${p.id}:${s.id}`]) || 0 })))
   const chosen = lines.filter(l => l.n > 0)
-  const priced = chosen.every(l => l.s.tier && priceOf(l.s, mode) != null)
-  const subtotal = priced ? chosen.reduce((t, l) => t + priceOf(l.s, mode) * l.n, 0) : null
+  // jerrycans (25 L) and drums this order needs: the customer brings them or we add them at the admin's price
+  const containers = ['jerrycan', 'drum'].map(type => {
+    const need = chosen.filter(l => l.s.container === type).reduce((t, l) => t + l.n, 0)
+    const unit = boxPrices[type] ? priceOf(boxPrices[type], mode) : null
+    return { type, need, unit, buy: containersToBuy(boxes[type], need) }
+  }).filter(c => c.need > 0)
+  const priced = chosen.every(l => l.s.tier && priceOf(l.s, mode) != null) && containers.every(c => !c.buy || c.unit != null)
+  const subtotal = priced ? chosen.reduce((t, l) => t + priceOf(l.s, mode) * l.n, 0) + containers.reduce((t, c) => t + (c.buy ? c.unit * c.buy : 0), 0) : null
 
   async function submit(e) {
     e.preventDefault()
     const errs = []
     if (!chosen.length) errs.push('Enter a quantity for at least one product.')
     chosen.filter(l => l.n < MIN_QTY).forEach(l => errs.push(`Minimum order is ${MIN_QTY} for ${l.p.name}, ${l.s.label}.`))
+    containers.forEach(c => {
+      const answer = boxes[c.type]
+      if (!answer?.choice) errs.push(`Tell us if you have your own ${c.type}s or want us to add them.`)
+      else if (answer.choice === 'add' && !c.buy) errs.push(`Enter how many ${c.type}s we should add.`)
+    })
     if (errs.length) return setErrors(errs)
     setBusy(true); setErrors([])
     try {
@@ -714,6 +777,7 @@ function PlaceOrder({ me }) {
           customer: { name: me.name, phone: me.phone, company: me.company, buyerType: me.company ? 'business' : 'individual' },
           delivery: local ? { type: 'local', state: d.state, city: d.city, address: d.address } : { type: 'international', country: d.country, city: d.city, port: d.port, shipping: d.shipping },
           items: chosen.map(l => ({ productId: l.p.id, sizeId: l.s.id, qty: l.n })),
+          containers: Object.fromEntries(containers.map(c => [c.type, c.buy])),
           notes,
         },
       })
@@ -758,6 +822,16 @@ function PlaceOrder({ me }) {
         </ul>
       </section>
 
+      {containers.length > 0 && (
+        <section className="space-y-6 rounded-2xl border border-ink/10 bg-paper p-5">
+          <div>
+            <h3 className="font-display text-[17px] font-bold text-ink">{containers.length > 1 ? 'Jerrycans and drums' : containers[0].type === 'drum' ? 'Drums' : 'Jerrycans'}</h3>
+            <p className="mt-1 text-[13px] text-muted">The oil price doesn't include the container. Bring your own, or we can add empty ones to your order.</p>
+          </div>
+          {containers.map(c => <ContainerChoice key={c.type} type={c.type} need={c.need} unit={c.unit} value={boxes[c.type]} onChange={v => setBoxes(b => ({ ...b, [c.type]: v }))} />)}
+        </section>
+      )}
+
       <section className="space-y-3 rounded-2xl border border-ink/10 bg-paper p-5">
         <h3 className="font-display text-[17px] font-bold text-ink">{local ? 'Delivery in Nigeria' : 'Export shipping'}</h3>
         {local ? (
@@ -785,6 +859,7 @@ function PlaceOrder({ me }) {
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-grass/30 bg-grass/5 p-5">
         <div className="text-[14px] text-ink">
           <p><b>{chosen.length}</b> item{chosen.length === 1 ? '' : 's'} · {chosen.reduce((t, l) => t + l.n, 0)} units</p>
+          {containers.filter(c => c.buy > 0).map(c => <p key={c.type} className="text-muted">+ {c.buy} empty {c.type}{c.buy === 1 ? '' : 's'}: {c.unit == null ? 'price to be confirmed' : price(c.unit * c.buy, { plain: true })}</p>)}
           <p className="text-muted">{subtotal != null && chosen.length ? <>Estimated subtotal: <b className="text-ink">{price(subtotal, { plain: true })}</b> ({currencyOf(mode)}). Delivery cost is confirmed by our logistics team.</> : 'Prices and delivery cost are confirmed by our team before you pay.'}</p>
         </div>
         <button disabled={busy} className="btn-micro flex items-center gap-2 rounded-full bg-grass px-7 py-3.5 text-[14.5px] font-semibold text-white hover:bg-grass-deep disabled:opacity-60">
@@ -845,9 +920,18 @@ function PayOptions({ order, pay, state, onReported }) {
   const [method, setMethod] = useState(order.payOnline ? 'online' : 'bank')
   const [payer, setPayer] = useState('')
   const [sent, setSent] = useState({ busy: false, error: '', at: order.transferSentAt })
-  async function reportTransfer() {
+  const [proof, setProof] = useState(null) // the chosen file
+  const [again, setAgain] = useState(false) // sending another file after the first
+  async function submitProof(e) {
+    e.preventDefault()
+    if (!proof) return setSent(s => ({ ...s, error: 'Choose your receipt or a screenshot of the transfer.' }))
+    if (proof.size > 8 * 1024 * 1024) return setSent(s => ({ ...s, error: 'That file is too large. Files can be up to 8 MB.' }))
     setSent(s => ({ ...s, busy: true, error: '' }))
-    try { const r = await accountApi(`/orders/${order.reference}/transfer-sent`, { method: 'POST', body: { payer } }); setSent({ busy: false, error: '', at: r.transferSentAt }); onReported?.() }
+    try {
+      const file = await uploadApi(`/orders/${order.reference}/proof-file`, { method: 'POST', file: proof })
+      const r = await accountApi(`/orders/${order.reference}/transfer-sent`, { method: 'POST', body: { payer, proofId: file.id } })
+      setSent({ busy: false, error: '', at: r.transferSentAt }); setProof(null); setAgain(false); onReported?.()
+    }
     catch (err) { setSent(s => ({ ...s, busy: false, error: err.message })) }
   }
   // ready = admin has confirmed the final price + delivery; before that we show the options and
@@ -862,6 +946,27 @@ function PayOptions({ order, pay, state, onReported }) {
       <Hourglass className="h-5 w-5 shrink-0 text-ink/70" />
       <p><b>Please wait before paying.</b> We're checking stock and working out delivery. Once we confirm your final total, the payment buttons unlock here and we'll notify you.</p>
     </div>
+  )
+  // after paying by transfer: upload the receipt and submit it to our team
+  const proofBox = !ready ? waitNote : sent.at && !again ? (
+    <div className="flex gap-3 rounded-xl border border-grass/30 bg-grass/10 p-4 text-[13.5px] text-ink" role="status">
+      <CheckCircle2 className="h-5 w-5 shrink-0 text-grass" />
+      <div>
+        <p><b>{order.proofCount ? 'Proof of payment sent.' : "Thanks, we've been notified."}</b> We'll confirm once the transfer arrives, usually within a few hours on working days.</p>
+        <button type="button" onClick={() => setAgain(true)} className="mt-2 font-semibold text-grass hover:underline">{order.proofCount ? 'Send another file' : 'Upload proof of payment'}</button>
+      </div>
+    </div>
+  ) : (
+    <form onSubmit={submitProof} className="space-y-3 rounded-xl border border-ink/10 p-4 text-[13.5px]">
+      <div>
+        <p className="font-semibold text-ink">Already paid? Send your proof of payment</p>
+        <p className="text-muted">Upload your receipt or a screenshot of the transfer, then submit.</p>
+      </div>
+      <FilePick label="Proof of payment" hint="JPG, PNG, WebP or PDF, up to 8 MB" value={proof} onChange={f => { if (f) { setProof(f); setSent(s => ({ ...s, error: '' })) } }} required />
+      <input value={payer} onChange={e => setPayer(e.target.value)} placeholder="Paying account name (optional)" aria-label="Name on the paying account" className="w-full rounded-xl border border-ink/15 bg-paper px-4 py-3 text-[14px] text-ink outline-none placeholder:text-faint focus:border-grass" />
+      <button disabled={sent.busy} className="btn-micro flex w-full items-center justify-center gap-2 rounded-full bg-grass py-3 text-[14px] font-semibold text-white hover:bg-grass-deep disabled:opacity-60"><CheckCircle2 className="h-4 w-4" /> {sent.busy ? 'Sending…' : 'Submit proof of payment'}</button>
+      {sent.error && <p className="text-[13px] text-ruby" role="alert">{sent.error}</p>}
+    </form>
   )
   return (
     <section className="rounded-2xl border border-ink/10 bg-paper p-5 md:p-6">
@@ -894,7 +999,7 @@ function PayOptions({ order, pay, state, onReported }) {
         </button>
         <button type="button" role="radio" aria-checked={method === 'bank'} onClick={() => setMethod('bank')} className={opt(method === 'bank')}>
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-grass/15 text-grass"><Building2 className="h-5 w-5" /></span>
-          <span><span className="block text-[14px] font-semibold text-ink">Bank transfer</span><span className="block text-[12px] text-muted">Pay into our account, then tell us</span></span>
+          <span><span className="block text-[14px] font-semibold text-ink">Bank transfer</span><span className="block text-[12px] text-muted">Pay into our account, then upload your receipt</span></span>
         </button>
       </div>
 
@@ -915,7 +1020,10 @@ function PayOptions({ order, pay, state, onReported }) {
       {method === 'bank' && (
         <div className="mt-5">
           {!b ? (
-            <p className="rounded-xl bg-ink/[0.04] p-4 text-[13.5px] text-muted">Our bank details for {order.currency === 'USD' ? 'dollar' : 'Naira'} payments are not listed yet. Please <a href="/#contact" className="font-semibold text-grass hover:underline">contact us</a> and quote {order.reference}.</p>
+            <div className="space-y-4">
+              <p className="rounded-xl bg-ink/[0.04] p-4 text-[13.5px] text-muted">Our bank details for {order.currency === 'USD' ? 'dollar' : 'Naira'} payments are not listed yet. Please <a href="/#contact" className="font-semibold text-grass hover:underline">contact us</a> and quote {order.reference}.</p>
+              {ready && proofBox}
+            </div>
           ) : (
             <div className="grid gap-5 @3xl:grid-cols-[1.2fr_1fr]">
               <dl className="divide-y divide-ink/10 rounded-xl border border-ink/10 px-4">
@@ -924,23 +1032,12 @@ function PayOptions({ order, pay, state, onReported }) {
                 <CopyRow label="Account name" value={b.accountName} />
                 <CopyRow label="Account number" value={b.accountNumber} mono />
                 {b.swift && <CopyRow label="SWIFT / BIC" value={b.swift} mono />}
-                <CopyRow label="Description / narration" value={order.reference} mono />
+                <CopyRow label="Description" value={order.reference} mono />
               </dl>
               <div className="space-y-3 text-[13.5px]">
                 {b.note && <p className="rounded-xl bg-sun/15 p-3 text-ink">{b.note}</p>}
                 <p className="text-muted">Use <b className="text-ink">{order.reference}</b> as the description so we can match your payment.</p>
-                {!ready ? waitNote : sent.at ? (
-                  <div className="flex gap-3 rounded-xl border border-grass/30 bg-grass/10 p-4 text-ink">
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-grass" />
-                    <p><b>Thanks, we've been notified.</b> We'll confirm once the transfer arrives, usually within a few hours on working days.</p>
-                  </div>
-                ) : (
-                  <>
-                    <input value={payer} onChange={e => setPayer(e.target.value)} placeholder="Name on the paying account (optional)" className="w-full rounded-xl border border-ink/15 bg-paper px-4 py-3 text-[14px] text-ink outline-none placeholder:text-faint focus:border-grass" />
-                    <button onClick={reportTransfer} disabled={sent.busy} className="btn-micro flex w-full items-center justify-center gap-2 rounded-full bg-grass py-3 text-[14px] font-semibold text-white hover:bg-grass-deep disabled:opacity-60"><CheckCircle2 className="h-4 w-4" /> {sent.busy ? 'Sending…' : "I've made the transfer"}</button>
-                    {sent.error && <p className="text-[13px] text-ruby" role="alert">{sent.error}</p>}
-                  </>
-                )}
+                {proofBox}
               </div>
             </div>
           )}
@@ -960,6 +1057,8 @@ export default function Account() {
   const d = useDashboard(me)
   const { signOut: doSignOut } = useAuth()
   async function signOut() { await doSignOut(); nav('/') }
+  // arriving from "Order now" further down another page: start at the top, where the sign-in form is
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [])
 
   if (me === undefined) return <Shell><Spinner /></Shell>
   if (me === null) return <Shell><SignInPage onDone={reload} /></Shell>

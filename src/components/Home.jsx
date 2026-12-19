@@ -5,7 +5,7 @@ import { useCart } from '../cart'
 import { WishButton } from '../wishlist'
 import { useSite } from '../site'
 import { quoteHref, orderHref, localImage } from '../lib'
-import { TierPrice } from './Shop'
+import { PriceHint } from './Shop'
 
 // Home page sections, laid out like the Farmora guide design.
 
@@ -120,7 +120,7 @@ function PackCard({ product, size, index }) {
       </Link>
       <h3 className="mt-3 font-display text-[17px] font-bold text-ink">{size.label.replace(/\blitres?\b/i, m => m[0].toUpperCase() + m.slice(1))}</h3>
       <p className="text-[12.5px] text-muted">{product.name}</p>
-      <TierPrice size={size} className="mb-3 mt-1 text-[12.5px] font-medium text-grass" />
+      <PriceHint className="mb-3 mt-1 text-[12.5px] font-medium text-grass" />
       <Link
         to={orderHref([{ product: product.id, size: size.id }])}
         className="btn-micro mt-auto inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-grass px-4 py-2.5 text-[13px] font-semibold text-white hover:bg-grass-deep sm:px-5"

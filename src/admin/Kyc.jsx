@@ -10,7 +10,7 @@ const STATUS = {
   rejected: ['Rejected', 'bg-red-50 text-red-700 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-400/25', ShieldAlert],
 }
 
-function Doc({ url, label }) {
+export function Doc({ url, label }) {
   const [isPdf, setIsPdf] = useState(false)
   if (!url) return null
   return (

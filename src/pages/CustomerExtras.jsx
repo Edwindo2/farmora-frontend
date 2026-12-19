@@ -5,7 +5,7 @@ import {
   Camera, Trash2, Loader2, ShieldCheck, ShieldAlert, Hourglass, Upload, FileCheck2, Megaphone, MapPin, Navigation, CheckCircle2,
 } from 'lucide-react'
 
-async function api(path, { method = 'GET', body, file } = {}) {
+export async function api(path, { method = 'GET', body, file } = {}) {
   const res = await fetch(`/api/account${path}`, {
     method,
     credentials: 'include',
@@ -81,7 +81,7 @@ export function PhotoCard({ me, reload }) {
 
 /* ---------- KYC ---------- */
 
-function FilePick({ label, hint, value, onChange, required }) {
+export function FilePick({ label, hint, value, onChange, required }) {
   const input = useRef(null)
   return (
     <div>

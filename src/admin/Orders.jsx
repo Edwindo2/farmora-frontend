@@ -53,7 +53,7 @@ export default function Orders() {
                 <td className="px-5 py-3.5">{o.customer}<p className="text-[12px] text-faint">{o.email}</p></td>
                 <td className="px-5 py-3.5">{o.destination}<p className="text-[12px] capitalize text-faint">{o.deliveryType}</p></td>
                 <td className="px-5 py-3.5">{o.quoteNeeded ? <span className="text-scarlet">Needs quote</span> : fmt(o.total, o.currency)}</td>
-                <td className="px-5 py-3.5"><Badge value={o.paymentStatus} /></td>
+                <td className="px-5 py-3.5"><Badge value={o.paymentStatus} />{o.proofSent && <p className="mt-1 text-[12px] font-medium text-amber-600 dark:text-amber-300">Proof to check</p>}</td>
                 <td className="px-5 py-3.5"><Badge value={o.status} /></td>
               </tr>
             ))}

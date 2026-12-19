@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { FileText, Minus, Plus, Truck, Ship, ShieldCheck, ChevronRight, Loader2, ShoppingCart } from 'lucide-react'
 import { Shell } from './Account'
 import { useCart } from '../cart'
-import { ModeToggle, TierPrice } from '../components/Shop'
+import { ModeToggle, PriceHint } from '../components/Shop'
 import { packImage } from '../components/Home'
 import { WishButton } from '../wishlist'
 import { quoteHref, orderHref, localProduct } from '../lib'
@@ -74,7 +74,7 @@ export default function Product() {
           <div>
             <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-grass">{product.tag}</p>
             <h1 className="mt-2 font-display text-[32px] font-extrabold leading-tight text-ink md:text-[40px]">{product.name}</h1>
-            <TierPrice size={size} className="mt-4 font-display text-[22px] font-bold text-ruby" />
+            <PriceHint className="mt-4 font-display text-[22px] font-bold text-ruby" />
             <p className="mt-1 text-[13.5px] text-muted">We supply in bulk only, with a minimum order of {MIN_QTY} of any pack size. Choose a pack size and quantity, and we'll reply with prices, availability and delivery within one business day.</p>
 
             <div className="mt-6"><ModeToggle mode={mode} setMode={setMode} /></div>
@@ -127,7 +127,7 @@ export default function Product() {
                   <div className="min-w-0">
                     <p className="truncate font-display text-[15px] font-bold text-ink group-hover:text-grass">{p.name}</p>
                     <p className="text-[12.5px] text-muted">{p.tag}</p>
-                    <p className="mt-1 text-[13px] font-semibold text-grass">Bulk price on request</p>
+                    <PriceHint className="mt-1 text-[13px] font-semibold text-grass" />
                   </div>
                 </Link>
               ))}

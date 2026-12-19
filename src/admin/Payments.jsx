@@ -44,7 +44,7 @@ export default function Payments() {
         <div>
           <p className="text-[11px] uppercase tracking-[0.28em] text-lime">Settings</p>
           <h1 className="mt-2 text-[28px] font-semibold tracking-[-0.01em]">Payments</h1>
-          <p className="mt-2 max-w-[44em] text-[14px] text-muted">Customers pay a confirmed order by Flutterwave or bank transfer. The bank details below are shown only to the customer, on an order that is ready to pay. When they tap "I've made the transfer", you get a notification and an email. Check your account, then mark the order as paid.</p>
+          <p className="mt-2 max-w-[44em] text-[14px] text-muted">Customers pay a confirmed order by Flutterwave or bank transfer. The bank details below are shown only to the customer, on an order that is ready to pay. After a transfer they upload proof of payment: you get it by email and on the order page. Check your account, then mark the order as paid.</p>
         </div>
         <div className="flex items-center gap-3">
           {state === 'saved' && <span className="flex items-center gap-1.5 text-[13px] text-lime"><CheckCircle2 className="h-4 w-4" /> Saved</span>}

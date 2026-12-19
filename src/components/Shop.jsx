@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { SectionHead } from './Story'
 import { TONES, priceOf, quoteHref, orderHref } from '../lib'
 import { useCart } from '../cart'
+import { useAuth } from '../auth'
 import { WishButton } from '../wishlist'
 
 const tone = id => TONES[id] || 'from-[#e8641c] via-[#a8320a] to-[#4a1503]'
@@ -36,7 +37,14 @@ export function ModeToggle({ mode, setMode }) {
   )
 }
 
-// Price line for a pack size. Prices are hidden, except for approved distributors and wholesale
+// Shown on the public pages (home, products, product page) in place of a price, for everyone.
+// Prices only appear inside the customer dashboard (see TierPrice).
+export function PriceHint({ className = '' }) {
+  const { me } = useAuth()
+  return <p className={className}>{me ? 'See price in your dashboard' : 'Log in to see price'}</p>
+}
+
+// Price line for a pack size, for dashboard pages only. Prices are hidden, except for approved distributors and wholesale
 // accounts, who see their own price, and other signed-in customers, who see the standard price
 // (the API only marks a size with `tier` for signed-in customers who may see prices).
 export function TierPrice({ size, className = '' }) {
@@ -98,7 +106,7 @@ function ProductCard({ product, mode, index = 0 }) {
         <div className="mt-auto flex items-end justify-between gap-4 pt-8">
           <div>
             <p className="text-[11px] tracking-[0.2em] uppercase text-faint">Price</p>
-            <TierPrice size={size} className="mt-1 text-[14px] font-semibold text-grass" />
+            <PriceHint className="mt-1 text-[14px] font-semibold text-grass" />
           </div>
           <Link
             to={size ? orderHref([{ product: product.id, size: size.id }]) : quoteHref({ type: mode === 'international' ? 'export' : 'wholesale', product: product.name })}

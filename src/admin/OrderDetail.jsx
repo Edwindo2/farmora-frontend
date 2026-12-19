@@ -2,6 +2,7 @@ import { ADMIN } from './path'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from './api'
+import { Doc } from './Kyc'
 import { Badge, Card, FLOW, fmt, date, input, btn } from './ui'
 
 const ACTION_LABEL = {
@@ -130,11 +131,20 @@ export default function OrderDetail() {
           {o.transferSentAt && o.paymentStatus !== 'paid' && (
             <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-amber-400/50 bg-amber-400/10 p-5">
               <div className="min-w-0 flex-1 text-[14px]">
-                <p className="font-semibold">Customer says they paid by bank transfer</p>
+                <p className="font-semibold">{o.proofs.length ? 'Customer sent proof of payment' : 'Customer says they paid by bank transfer'}</p>
                 <p className="text-[13px] text-muted">Reported {date(o.transferSentAt)} · {fmt(o.total, o.currency)}. Check your bank account before confirming.</p>
               </div>
               <button disabled={busy} onClick={() => confirm(`Confirm you received ${fmt(o.total, o.currency)} for ${o.reference}?`) && update(o.next.includes('paid') ? { status: 'paid', note: 'Bank transfer received. Thank you!', notifyCustomer: true } : { paymentStatus: 'paid' }, 'Payment confirmed')} className={`${btn} bg-lime text-night hover:brightness-95`}>Payment received</button>
             </section>
+          )}
+
+          {o.proofs.length > 0 && (
+            <Card title="Proof of payment">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {o.proofs.map((url, i) => <Doc key={url} url={url} label={o.proofs.length > 1 ? `File ${i + 1}` : 'Open full size'} />)}
+              </div>
+              {o.transferSentAt && <p className="mt-3 text-[12px] text-faint">Last sent {date(o.transferSentAt)}</p>}
+            </Card>
           )}
 
           {!['delivered', 'cancelled'].includes(o.status) && (
